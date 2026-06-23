@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ตารางกิจกรรม Dashboard</title>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #F5F7FA;
+    --surface: #FFFFFF;
+    --border: #E4E8EF;
+    --text: #1A1D23;
+    --muted: #6B7280;
+    --hint: #9CA3AF;
+    --blue: #3B7DD8;
+    --blue-light: #EBF2FF;
+    --green: #10B981;
+    --green-light: #D1FAE5;
+    --amber: #F59E0B;
+    --amber-light: #FEF3C7;
+    --red: #EF4444;
+    --red-light: #FEE2E2;
+    --purple: #8B5CF6;
+    --purple-light: #EDE9FE;
+    --teal: #14B8A6;
+    --teal-light: #CCFBF1;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+  }
+  html { font-size: 15px; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Config Banner ── */
+  #config-banner {
+    background: linear-gradient(135deg, #3B7DD8 0%, #5B5EA6 100%);
+    color: #fff;
+    padding: 1.25rem 1rem;
+    text-align: center;
+    display: none;
+  }
+  #config-banner h2 { font-size: 1rem; font-weight: 600; margin-bottom: .5rem; }
+  #config-banner p { font-size: .8rem; opacity: .85; line-height: 1.5; }
+  #config-form { margin-top: 1rem; display: flex; flex-direction: column; gap: .5rem; }
+  #config-form input {
+    padding: .6rem .85rem; border-radius: var(--radius-sm); border: none;
+    font-size: .85rem; color: var(--text); width: 100%;
+  }
+  #config-form button {
+    background: rgba(255,255,255,.2); color: #fff; border: 1.5px solid rgba(255,255,255,.5);
+    border-radius: var(--radius-sm); padding: .6rem; font-size: .9rem;
+    font-weight: 600; cursor: pointer; transition: background .15s;
+  }
+  #config-form button:hover { background: rgba(255,255,255,.3); }
+
+  /* ── Top Bar ── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: .85rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .topbar-title { font-size: 1rem; font-weight: 700; color: var(--text); }
+  .topbar-sub { font-size: .72rem; color: var(--muted); margin-top: 1px; }
+  .live-pill {
+    display: flex; align-items: center; gap: 5px;
+    background: var(--green-light); color: #065F46;
+    padding: 4px 10px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    animation: blink 1.8s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── Month Switcher ── */
+  .month-bar {
+    background: var(--surface);
+    padding: .6rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .month-bar::-webkit-scrollbar { display: none; }
+  .m-btn {
+    flex-shrink: 0;
+    padding: .35rem .8rem;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .m-btn.active {
+    background: var(--blue); color: #fff; border-color: var(--blue);
+  }
+
+  /* ── Stats Row ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .5rem;
+    padding: .85rem 1rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: .65rem .5rem;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .stat-val { font-size: 1.4rem; font-weight: 700; }
+  .stat-lbl { font-size: .65rem; color: var(--muted); margin-top: 1px; line-height: 1.3; }
+
+  /* ── Calendar ── */
+  .section-head {
+    padding: .5rem 1rem .35rem;
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .cal-wrap {
+    margin: 0 1rem .85rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .cal-head {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .cal-dn {
+    text-align: center;
+    font-size: .65rem;
+    font-weight: 700;
+    color: var(--hint);
+    padding: .45rem 0;
+    text-transform: uppercase;
+  }
+  .cal-dn.we { color: var(--red); }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-top: 1px solid var(--border);
+  }
+  .cal-cell {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    min-height: 52px;
+    padding: 4px;
+    cursor: pointer;
+    transition: background .12s;
+    position: relative;
+  }
+  .cal-cell:nth-child(7n) { border-right: none; }
+  .cal-cell:hover { background: var(--blue-light); }
+  .cal-cell.other { opacity: .3; pointer-events: none; }
+  .cal-cell.today .dn { background: var(--blue); color: #fff; border-radius: 50%; }
+  .cal-cell.selected { background: var(--blue-light); }
+  .cal-cell.we .dn { color: var(--red); }
+  .dn {
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .72rem; font-weight: 600;
+    border-radius: 50%;
+    margin: 0 auto 3px;
+  }
+  .dots { display: flex; justify-content: center; gap: 2px; flex-wrap: wrap; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; }
+  .dot.กิจกรรม   { background: var(--amber); }
+  .dot.ประชุม    { background: var(--green); }
+  .dot.วันหยุด   { background: var(--red); }
+  .dot.งานที่ต้องทำ { background: var(--blue); }
+  .dot.อื่นๆ    { background: var(--hint); }
+
+  /* ── Filter Chips ── */
+  .chip-row {
+    display: flex; gap: .4rem;
+    padding: 0 1rem .65rem;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0;
+    padding: .3rem .75rem;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: .75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .chip.active { color: #fff; border-color: transparent; }
+  .chip[data-f="all"].active      { background: var(--text); }
+  .chip[data-f="กิจกรรม"].active   { background: var(--amber); }
+  .chip[data-f="ประชุม"].active    { background: var(--green); }
+  .chip[data-f="วันหยุด"].active   { background: var(--red); }
+  .chip[data-f="งานที่ต้องทำ"].active { background: var(--blue); }
+
+  /* ── Event List ── */
+  .event-list { padding: 0 1rem 2rem; display: flex; flex-direction: column; gap: .5rem; }
+  .ev-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: .85rem 1rem;
+    display: flex;
+    gap: .75rem;
+    align-items: flex-start;
+    border-left: 4px solid var(--border);
+    transition: transform .1s;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+  .ev-card:active { transform: scale(.98); }
+  .ev-card.กิจกรรม   { border-color: var(--amber); }
+  .ev-card.ประชุม    { border-color: var(--green); }
+  .ev-card.วันหยุด   { border-color: var(--red); }
+  .ev-card.งานที่ต้องทำ { border-color: var(--blue); }
+  .ev-card.อื่นๆ    { border-color: var(--hint); }
+  .ev-date-box {
+    flex-shrink: 0;
+    width: 38px; height: 40px;
+    border-radius: var(--radius-sm);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-weight: 700;
+  }
+  .ev-date-box.กิจกรรม   { background: var(--amber-light); color: #92400E; }
+  .ev-date-box.ประชุม    { background: var(--green-light); color: #065F46; }
+  .ev-date-box.วันหยุด   { background: var(--red-light); color: #991B1B; }
+  .ev-date-box.งานที่ต้องทำ { background: var(--blue-light); color: #1E40AF; }
+  .ev-date-box.อื่นๆ    { background: var(--bg); color: var(--muted); }
+  .ev-day { font-size: 1.1rem; line-height: 1; }
+  .ev-dow { font-size: .6rem; font-weight: 600; opacity: .7; }
+  .ev-body { flex: 1; min-width: 0; }
+  .ev-title { font-size: .92rem; font-weight: 600; line-height: 1.3; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev-meta { font-size: .75rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ev-meta span { display: flex; align-items: center; gap: 3px; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 20px;
+    font-size: .68rem; font-weight: 700;
+  }
+  .badge.วางแผน         { background: var(--amber-light); color: #92400E; }
+  .badge.ยืนยัน         { background: var(--green-light); color: #065F46; }
+  .badge.กำลังดำเนินการ { background: var(--blue-light); color: #1E40AF; }
+  .badge.เสร็จสิ้น      { background: var(--teal-light); color: #0F766E; }
+  .badge.ยกเลิก         { background: var(--red-light); color: #991B1B; }
+
+  /* ── Link ref ── */
+  .link-ref {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: .72rem; color: var(--blue); text-decoration: none;
+    padding: 2px 6px; background: var(--blue-light); border-radius: 6px; margin-top: 4px;
+  }
+
+  /* ── Empty / Loading / Error ── */
+  .center-msg {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--muted);
+    font-size: .9rem;
+    line-height: 1.6;
+  }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    margin: 0 auto 1rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Refresh bar ── */
+  .refresh-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: .6rem 1rem;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 -2px 8px rgba(0,0,0,.06);
+    z-index: 100;
+  }
+  .refresh-bar span { font-size: .72rem; color: var(--muted); }
+  .refresh-btn {
+    background: var(--blue); color: #fff;
+    border: none; border-radius: var(--radius-sm);
+    padding: .45rem 1rem; font-size: .8rem; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 5px;
+    transition: opacity .15s;
+  }
+  .refresh-btn:active { opacity: .75; }
+  .pb { padding-bottom: 4rem; }
+</style>
+</head>
+<body>
+
+<!-- ── Config Banner (แสดงถ้ายังไม่ได้ตั้งค่า) ── -->
+<div id="config-banner">
+  <h2>⚙️ ตั้งค่าการเชื่อมต่อ Google Sheets</h2>
+  <p>กรอก API Key และ Sheet ID เพื่อดึงข้อมูลจริง<br>ข้อมูลจะถูกบันทึกในอุปกรณ์นี้เท่านั้น</p>
+  <div id="config-form">
+    <input id="inp-apikey" type="text" placeholder="Google Sheets API Key" autocomplete="off" />
+    <input id="inp-sheetid" type="text" placeholder="Sheet ID (จาก URL)" autocomplete="off" />
+    <button onclick="saveConfig()">💾 บันทึกและโหลดข้อมูล</button>
+  </div>
+</div>
+
+<!-- ── Top Bar ── -->
+<div class="topbar">
+  <div>
+    <div class="topbar-title">📅 ตารางกิจกรรม</div>
+    <div class="topbar-sub" id="sheet-label">กำลังเชื่อมต่อ...</div>
+  </div>
+  <div class="live-pill"><div class="live-dot"></div><span id="live-status">Live</span></div>
+</div>
+
+<!-- ── Month Switcher ── -->
+<div class="month-bar" id="month-bar"></div>
+
+<!-- ── Stats ── -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-val" id="s-all">–</div>
+    <div class="stat-lbl">ทั้งหมด</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val" style="color:var(--green)" id="s-done">–</div>
+    <div class="stat-lbl">เสร็จ</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val" style="color:var(--amber)" id="s-plan">–</div>
+    <div class="stat-lbl">วางแผน</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val" style="color:var(--red)" id="s-cancel">–</div>
+    <div class="stat-lbl">ยกเลิก</div>
+  </div>
+</div>
+
+<!-- ── Calendar ── -->
+<div class="section-head">ปฏิทิน</div>
+<div class="cal-wrap">
+  <div class="cal-head" id="cal-head"></div>
+  <div class="cal-grid" id="cal-grid"></div>
+</div>
+
+<!-- ── Filter Chips ── -->
+<div class="chip-row">
+  <div class="chip active" data-f="all" onclick="setFilter('all',this)">ทั้งหมด</div>
+  <div class="chip" data-f="กิจกรรม" onclick="setFilter('กิจกรรม',this)">🎉 กิจกรรม</div>
+  <div class="chip" data-f="ประชุม" onclick="setFilter('ประชุม',this)">💼 ประชุม</div>
+  <div class="chip" data-f="งานที่ต้องทำ" onclick="setFilter('งานที่ต้องทำ',this)">📌 งาน</div>
+  <div class="chip" data-f="วันหยุด" onclick="setFilter('วันหยุด',this)">🏖 วันหยุด</div>
+</div>
+
+<!-- ── Event List ── -->
+<div class="section-head" id="list-head">รายการกิจกรรม</div>
+<div class="event-list pb" id="event-list">
+  <div class="center-msg"><div class="spinner"></div>กำลังโหลด...</div>
+</div>
+
+<!-- ── Refresh Bar ── -->
+<div class="refresh-bar">
+  <span id="last-update">–</span>
+  <button class="refresh-btn" onclick="loadData(true)">↻ รีเฟรช</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  🔧 CONFIG — กรอก API Key และ Sheet ID ของคุณ
+//     หรือกรอกในหน้าแรกที่เปิด dashboard
+// ═══════════════════════════════════════════════
+const DEFAULT_API_KEY  = 'YOUR_GOOGLE_SHEETS_API_KEY';
+const DEFAULT_SHEET_ID = 'YOUR_GOOGLE_SHEET_ID';
+// ═══════════════════════════════════════════════
+
+const MONTHS_TH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
+                   'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const DAYS_SHORT = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+const YEAR = new Date().getFullYear();
+
+let API_KEY  = localStorage.getItem('gs_api_key')  || DEFAULT_API_KEY;
+let SHEET_ID = localStorage.getItem('gs_sheet_id') || DEFAULT_SHEET_ID;
+
+let allEvents   = [];
+let activeMonth = new Date().getMonth(); // 0-based
+let activeFilter = 'all';
+let selectedDay  = null;
+
+// ── Check if config needed ──────────────────────
+function checkConfig() {
+  if (API_KEY === 'YOUR_GOOGLE_SHEETS_API_KEY' || SHEET_ID === 'YOUR_GOOGLE_SHEET_ID') {
+    document.getElementById('config-banner').style.display = 'block';
+    document.getElementById('live-status').textContent = 'ไม่ได้ตั้งค่า';
+    document.getElementById('sheet-label').textContent = 'กรุณาตั้งค่าก่อนใช้งาน';
+    loadDemo();
+    return false;
+  }
+  document.getElementById('config-banner').style.display = 'none';
+  return true;
+}
+
+function saveConfig() {
+  const k = document.getElementById('inp-apikey').value.trim();
+  const s = document.getElementById('inp-sheetid').value.trim();
+  if (!k || !s) { alert('กรุณากรอกข้อมูลให้ครบ'); return; }
+  localStorage.setItem('gs_api_key', k);
+  localStorage.setItem('gs_sheet_id', s);
+  API_KEY = k; SHEET_ID = s;
+  document.getElementById('config-banner').style.display = 'none';
+  loadData(true);
+}
+
+// ── Fetch from Google Sheets ────────────────────
+async function fetchSheet(sheetName) {
+  const range = encodeURIComponent(`${sheetName}!A3:M100`);
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${range}?key=${API_KEY}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  return data.values || [];
+}
+
+function parseRows(rows, monthIdx) {
+  return rows
+    .filter(r => r && r[3] && r[3].trim()) // มีชื่อกิจกรรม
+    .map(r => ({
+      day:      parseInt(r[0]) || 0,
+      date:     r[1] || '',
+      dow:      r[2] || '',
+      title:    r[3] || '',
+      type:     r[4] || 'อื่นๆ',
+      timeS:    r[5] || '',
+      timeE:    r[6] || '',
+      location: r[7] || '',
+      detail:   r[8] || '',
+      owner:    r[9] || '',
+      status:   r[10] || 'วางแผน',
+      link:     r[11] || '',
+      note:     r[12] || '',
+      month:    monthIdx,
+    }));
+}
+
+async function loadData(force = false) {
+  if (!checkConfig() && !force) return;
+  if (API_KEY === 'YOUR_GOOGLE_SHEETS_API_KEY') { loadDemo(); return; }
+
+  document.getElementById('live-status').textContent = 'กำลังโหลด...';
+  document.getElementById('event-list').innerHTML = '<div class="center-msg"><div class="spinner"></div>กำลังดึงข้อมูล...</div>';
+
+  try {
+    const monthName = MONTHS_TH[activeMonth];
+    const rows = await fetchSheet(monthName);
+    allEvents = parseRows(rows, activeMonth);
+    document.getElementById('sheet-label').textContent = `${monthName} ${YEAR + 543} · ${SHEET_ID.slice(0,12)}...`;
+    document.getElementById('live-status').textContent = 'Live';
+    updateLastRefresh();
+    render();
+  } catch (err) {
+    document.getElementById('live-status').textContent = 'Error';
+    document.getElementById('event-list').innerHTML =
+      `<div class="center-msg">⚠️ ดึงข้อมูลไม่ได้<br><small>${err.message}</small><br><br>ตรวจสอบ API Key และ Sheet ID</div>`;
+  }
+}
+
+// ── Demo data ───────────────────────────────────
+function loadDemo() {
+  const m = activeMonth;
+  allEvents = [
+    {day:3,title:'ประชุมทีม Q3',type:'ประชุม',timeS:'09:00',timeE:'10:30',status:'เสร็จสิ้น',location:'Zoom',link:'',note:'',month:m},
+    {day:5,title:'วันหยุดราชการ',type:'วันหยุด',timeS:'',timeE:'',status:'ยืนยัน',location:'',link:'',note:'',month:m},
+    {day:8,title:'งานเลี้ยงฉลอง',type:'กิจกรรม',timeS:'18:00',timeE:'21:00',status:'ยืนยัน',location:'ร้านอาหาร ABC',link:'',note:'',month:m},
+    {day:10,title:'ส่งรายงานประจำเดือน',type:'งานที่ต้องทำ',timeS:'17:00',timeE:'',status:'วางแผน',location:'',link:'https://drive.google.com',note:'',month:m},
+    {day:15,title:'อบรมพนักงานใหม่',type:'กิจกรรม',timeS:'09:00',timeE:'16:00',status:'วางแผน',location:'ห้อง Training',link:'',note:'',month:m},
+    {day:18,title:'นำเสนอโปรเจกต์',type:'ประชุม',timeS:'14:00',timeE:'15:30',status:'วางแผน',location:'Teams',link:'',note:'',month:m},
+    {day:22,title:'สัมมนาประจำปี',type:'กิจกรรม',timeS:'08:30',timeE:'17:00',status:'ยืนยัน',location:'โรงแรมแกรนด์',link:'',note:'',month:m},
+    {day:25,title:'ประชุมสิ้นเดือน',type:'ประชุม',timeS:'15:00',timeE:'16:00',status:'วางแผน',location:'Zoom',link:'',note:'',month:m},
+    {day:28,title:'กิจกรรม CSR',type:'กิจกรรม',timeS:'07:00',timeE:'12:00',status:'วางแผน',location:'โรงเรียนบ้านนา',link:'',note:'',month:m},
+    {day:30,title:'ปิดงบเดือน',type:'งานที่ต้องทำ',timeS:'17:00',timeE:'',status:'วางแผน',location:'',link:'',note:'',month:m},
+  ].filter(e => e.month === activeMonth);
+  document.getElementById('sheet-label').textContent = 'ตัวอย่าง Demo — กรอก API Key เพื่อใช้จริง';
+  updateLastRefresh();
+  render();
+}
+
+// ── Build Month Tabs ────────────────────────────
+function buildMonthBar() {
+  const bar = document.getElementById('month-bar');
+  bar.innerHTML = MONTHS_TH.map((m, i) =>
+    `<button class="m-btn${i===activeMonth?' active':''}" onclick="switchMonth(${i})">${m}</button>`
+  ).join('');
+}
+
+function switchMonth(idx) {
+  activeMonth = idx;
+  selectedDay = null;
+  buildMonthBar();
+  loadData(true);
+}
+
+// ── Calendar ────────────────────────────────────
+function buildCalendar() {
+  const headEl = document.getElementById('cal-head');
+  const gridEl = document.getElementById('cal-grid');
+  headEl.innerHTML = DAYS_SHORT.map((d,i) =>
+    `<div class="cal-dn${i===0||i===6?' we':''}">${d}</div>`).join('');
+
+  const y = YEAR, m = activeMonth;
+  const firstDow = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const daysInPrev  = new Date(y, m, 0).getDate();
+  const today = new Date();
+  const evMap = {};
+  allEvents.forEach(e => { if (!evMap[e.day]) evMap[e.day]=[]; evMap[e.day].push(e); });
+
+  let cells = '';
+  for (let i=0; i<firstDow; i++) {
+    cells += `<div class="cal-cell other"><div class="dn">${daysInPrev-firstDow+1+i}</div></div>`;
+  }
+  for (let d=1; d<=daysInMonth; d++) {
+    const dow = (firstDow + d - 1) % 7;
+    const isToday = d===today.getDate() && m===today.getMonth() && y===today.getFullYear();
+    const isSel = d===selectedDay;
+    const isWe  = dow===0||dow===6;
+    const dotHtml = evMap[d] ? evMap[d].slice(0,4).map(e=>`<div class="dot ${e.type}"></div>`).join('') : '';
+    cells += `<div class="cal-cell${isToday?' today':''}${isSel?' selected':''}${isWe?' we':''}" onclick="selectDay(${d})">
+      <div class="dn">${d}</div>
+      <div class="dots">${dotHtml}</div>
+    </div>`;
+  }
+  const remaining = 42 - firstDow - daysInMonth;
+  for (let i=1; i<=remaining; i++) {
+    cells += `<div class="cal-cell other"><div class="dn">${i}</div></div>`;
+  }
+  gridEl.innerHTML = cells;
+}
+
+function selectDay(d) {
+  selectedDay = selectedDay === d ? null : d;
+  buildCalendar();
+  renderList();
+  if (selectedDay) {
+    document.getElementById('list-head').textContent =
+      `กิจกรรมวันที่ ${selectedDay} ${MONTHS_TH[activeMonth]}`;
+    document.getElementById('list-head').scrollIntoView({behavior:'smooth',block:'start'});
+  } else {
+    document.getElementById('list-head').textContent = 'รายการกิจกรรม';
+  }
+}
+
+// ── Stats ───────────────────────────────────────
+function updateStats() {
+  const ev = allEvents;
+  document.getElementById('s-all').textContent    = ev.length;
+  document.getElementById('s-done').textContent   = ev.filter(e=>e.status==='เสร็จสิ้น').length;
+  document.getElementById('s-plan').textContent   = ev.filter(e=>e.status==='วางแผน').length;
+  document.getElementById('s-cancel').textContent = ev.filter(e=>e.status==='ยกเลิก').length;
+}
+
+// ── Filter ──────────────────────────────────────
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  selectedDay = null;
+  buildCalendar();
+  renderList();
+  document.getElementById('list-head').textContent = 'รายการกิจกรรม';
+}
+
+// ── Render List ─────────────────────────────────
+function renderList() {
+  let evs = allEvents;
+  if (selectedDay) evs = evs.filter(e => e.day === selectedDay);
+  if (activeFilter !== 'all') evs = evs.filter(e => e.type === activeFilter);
+  evs.sort((a,b) => a.day - b.day || (a.timeS||'').localeCompare(b.timeS||''));
+
+  const el = document.getElementById('event-list');
+  if (!evs.length) {
+    el.innerHTML = '<div class="center-msg">ไม่มีกิจกรรม<br><small style="color:var(--hint)">ลองเปลี่ยนตัวกรอง</small></div>';
+    return;
+  }
+
+  el.innerHTML = evs.map(e => {
+    const dow = e.dow || DAYS_SHORT[(new Date(YEAR, activeMonth, e.day)).getDay()];
+    const time = [e.timeS, e.timeE].filter(Boolean).join(' – ') || 'ทั้งวัน';
+    const linkHtml = e.link
+      ? `<a class="link-ref" href="${e.link}" target="_blank">📎 ดูไฟล์แนบ</a>` : '';
+    return `<div class="ev-card ${e.type}">
+      <div class="ev-date-box ${e.type}">
+        <div class="ev-day">${e.day}</div>
+        <div class="ev-dow">${dow}</div>
+      </div>
+      <div class="ev-body">
+        <div class="ev-title">${e.title}</div>
+        <div class="ev-meta">
+          <span>🕐 ${time}</span>
+          ${e.location ? `<span>📍 ${e.location}</span>` : ''}
+          <span><span class="badge ${e.status}">${e.status}</span></span>
+        </div>
+        ${e.detail ? `<div style="font-size:.75rem;color:var(--muted);margin-top:4px;line-height:1.4">${e.detail}</div>` : ''}
+        ${linkHtml}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Render all ──────────────────────────────────
+function render() {
+  buildCalendar();
+  updateStats();
+  renderList();
+}
+
+// ── Timestamp ───────────────────────────────────
+function updateLastRefresh() {
+  const now = new Date();
+  document.getElementById('last-update').textContent =
+    `อัปเดต ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')} น.`;
+}
+
+// ── Auto-refresh every 30s ──────────────────────
+setInterval(() => loadData(false), 30000);
+
+// ── Init ─────────────────────────────────────────
+buildMonthBar();
+checkConfig();
+loadData(false);
+</script>
+</body>
+</html>
